@@ -37,4 +37,10 @@ describe('MarketSimulate recording contract', () => {
     assert.match(demoSource, /data-video-outro/);
     assert.match(demoSource, /config\.site\.url/);
   });
+
+  it('keeps scene labels brief, closes experiment settings, and highlights every click', () => {
+    assert.match(demoSource, /Math\.min\(duration, 2_400\)/);
+    assert.match(demoSource, /if \(\(await settings\.getAttribute\('open'\)\) !== null\) await clickWithCursor/);
+    assert.match(demoSource, /const clickFocus = focusRing\(page, locator/);
+  });
 });

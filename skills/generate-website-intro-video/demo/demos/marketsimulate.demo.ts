@@ -25,9 +25,10 @@ async function clickWithCursor(page: Page, locator: Locator): Promise<void> {
   const box = await locator.boundingBox();
   if (!box) throw new Error('Cannot locate clickable element');
   await cursorHighlight(page, { color: accent, radius: 22, pulse: true, clickRipple: true, opacity: 0.8 });
+  const clickFocus = focusRing(page, locator, { color: accent, duration: 1600, width: 4 });
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 14 });
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await page.waitForTimeout(500);
+  await clickFocus;
   await resetCursor(page);
 }
 
@@ -42,12 +43,13 @@ async function dragToTick(page: Page, tick: number): Promise<void> {
   const x = box.x + Math.min(1, Math.max(0, tick / max)) * box.width;
   const y = box.y + box.height / 2;
   await cursorHighlight(page, { color: accent, radius: 24, pulse: true, clickRipple: true, opacity: 0.8 });
+  const dragFocus = focusRing(page, slider, { color: accent, duration: 1800, width: 4 });
   await page.mouse.move(startX, y, { steps: 8 });
   await page.mouse.down();
   await page.mouse.move(x, y, { steps: 28 });
   await page.mouse.up();
   await expect.poll(async () => Number(await slider.inputValue())).toBe(tick);
-  await page.waitForTimeout(500);
+  await dragFocus;
   await resetCursor(page);
 }
 
@@ -58,7 +60,10 @@ async function scene(
   action: (duration: number) => Promise<void>,
 ): Promise<void> {
   const duration = narration.sceneDuration(id, { leadInMs: 250, leadOutMs: 500, minMs: 6500, multiplier: 1.02 });
-  await Promise.all([showOverlay(page, id, duration), action(duration)]);
+  const startedAt = Date.now();
+  await Promise.all([showOverlay(page, id, Math.min(duration, 2_400)), action(duration)]);
+  const remaining = duration - (Date.now() - startedAt);
+  if (remaining > 0) await page.waitForTimeout(remaining);
 }
 
 async function showOutroCover(page: Page, duration: number): Promise<void> {
@@ -156,9 +161,12 @@ test('marketsimulate', async ({ page, narration }) => {
   await scene(page, narration, 'scenarios', async () => {
     await clickWithCursor(page, scenario);
     await page.keyboard.press('Escape');
+    await page.waitForTimeout(1800);
     const settings = page.locator('details').filter({ hasText: '实验参数' }).first();
-    if (!(await settings.getAttribute('open'))) await clickWithCursor(page, settings.locator('summary'));
-    await focusRing(page, settings, { color: accent, duration: 5000 });
+    if ((await settings.getAttribute('open')) === null) await clickWithCursor(page, settings.locator('summary'));
+    await focusRing(page, settings, { color: accent, duration: 4200 });
+    if ((await settings.getAttribute('open')) !== null) await clickWithCursor(page, settings.locator('summary'));
+    await expect(settings).not.toHaveAttribute('open', '');
   });
 
   narration.mark('tick-loop');
@@ -219,6 +227,7 @@ test('marketsimulate', async ({ page, narration }) => {
     const close = page.getByRole('button', { name: /关闭 Agent 明细/ });
     if (await close.isVisible().catch(() => false)) await clickWithCursor(page, close);
     const speed = page.locator('select[aria-label="播放速度"]');
+    await clickWithCursor(page, speed);
     await speed.selectOption('2');
     const play = page.getByRole('button', { name: /播放演进|播放/ }).first();
     await clickWithCursor(page, play);

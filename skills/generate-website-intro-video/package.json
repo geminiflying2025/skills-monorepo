@@ -22,6 +22,7 @@
     "@argo-video/cli": "0.38.0",
     "@playwright/test": "1.61.1",
     "dotenv": "17.4.2",
+    "node-edge-tts": "^1.2.10",
     "playwright": "1.61.1",
     "videowright": "0.1.1"
   },

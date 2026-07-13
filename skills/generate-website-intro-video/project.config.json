@@ -32,14 +32,14 @@
   },
   "narration": {
     "language": "zh-CN",
-    "engine": "macos-say",
-    "modelId": "macOS system speech synthesis",
-    "dtype": "system",
-    "voice": "Tingting",
+    "engine": "edge-tts",
+    "modelId": "Microsoft Edge Neural TTS",
+    "dtype": "online-no-key",
+    "voice": "zh-CN-YunyangNeural",
     "speed": 1,
     "tone": "成年中文中性声线，理性、克制、略带科技纪录片质感",
     "targetCharactersPerMinute": 275,
-    "subtitleMaxCharactersPerLine": 18
+    "subtitleMaxCharactersPerLine": 22
   },
   "auth": {
     "storageStatePath": "demo/.auth/storage-state.json",
@@ -87,7 +87,7 @@
         "endSeconds": 38,
         "emphasis": "本次演示：流动性崩塌",
         "narration": "这里提供平稳市场、泡沫叙事、流动性崩塌、信念分裂和真实数据回放等场景。本次以流动性崩塌为例，观察负反馈如何建立。",
-        "actions": [{"type": "selectScenario", "value": "liquidity_crash"}, {"type": "openExperimentSettings"}]
+        "actions": [{"type": "selectScenario", "value": "liquidity_crash"}, {"type": "openExperimentSettings"}, {"type": "closeExperimentSettings"}]
       },
       {
         "id": "tick-loop",

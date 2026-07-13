@@ -45,4 +45,12 @@ describe('project config', () => {
 
     assert.throws(() => validateProjectConfig(config), /Chinese narration|demo step/i);
   });
+
+  it('uses a no-key neural Chinese voice and readable two-line subtitles', () => {
+    const config = loadProjectConfig(configPath);
+
+    assert.equal(config.narration.engine, 'edge-tts');
+    assert.match(config.narration.voice, /^zh-CN-.*Neural$/);
+    assert.equal(config.narration.subtitleMaxCharactersPerLine, 22);
+  });
 });

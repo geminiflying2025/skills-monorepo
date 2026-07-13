@@ -3,11 +3,15 @@ import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from '@argo-video/cli';
 
+import { edgeTTSEngine } from './edge-tts-engine.mjs';
 import { macOSSayEngine } from './macos-say-engine.mjs';
 
 const projectConfig = JSON.parse(
   readFileSync(fileURLToPath(new URL('../project.config.json', import.meta.url)), 'utf8'),
 );
+const ttsEngine = projectConfig.narration.engine === 'edge-tts'
+  ? edgeTTSEngine({ baseRatePercent: 3, pitchPercent: -2 })
+  : macOSSayEngine({ baseRate: 197 });
 
 export default defineConfig({
   baseURL: projectConfig.site.url,
@@ -16,7 +20,7 @@ export default defineConfig({
   tts: {
     defaultVoice: projectConfig.narration.voice,
     defaultSpeed: projectConfig.narration.speed,
-    engine: macOSSayEngine({ baseRate: 197 }),
+    engine: ttsEngine,
   },
   video: {
     width: projectConfig.video.width,

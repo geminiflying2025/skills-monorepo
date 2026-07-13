@@ -147,7 +147,7 @@ export async function normalizeMedia(
     }
     const escaped = path.resolve(subtitlePath).replaceAll('\\', '\\\\').replaceAll(':', '\\:').replaceAll("'", "\\'");
     videoFilters.push(
-      `subtitles='${escaped}':force_style='FontName=PingFang SC,FontSize=16,PrimaryColour=&H00FFFFFF,BackColour=&H99000000,BorderStyle=3,Outline=1,Shadow=0,Alignment=2,MarginV=34'`,
+      `subtitles='${escaped}':force_style='FontName=PingFang SC,FontSize=11,PrimaryColour=&H00FFFFFF,BackColour=&H99000000,BorderStyle=3,Outline=1,Shadow=0,Alignment=2,MarginV=24'`,
     );
   }
   args.push(

@@ -2,14 +2,14 @@
 
 这是一个可直接运行的 Node.js + TypeScript 技能工程。它使用 Videowright 生成品牌片头，使用 Argo + Playwright 录制真实网站操作，再通过 FFmpeg 统一规格、烧录中文字幕并拼接，最终输出 `output/final.mp4`。
 
-当前最小可运行示例是 MarketSimulate，叙事主线为“流动性崩塌如何逐步形成”。中文旁白默认使用 macOS 本地 `Tingting` 声线，免费、无需 Gemini 或其他 API Key。
+当前最小可运行示例是 MarketSimulate，叙事主线为“流动性崩塌如何逐步形成”。中文旁白默认使用 `zh-CN-YunyangNeural` Edge Neural 声线，免费、无需 Gemini 或其他 API Key；生成旁白时需要联网。
 
 ## 输出规格
 
 - 视频：1920×1080、30fps、H.264、yuv420p
 - 音频：AAC、48kHz、双声道
 - 片头：4–7 秒，默认无旁白
-- 字幕：简体中文、底部居中、每行最多 18 个字符
+- 字幕：简体中文、底部居中、每屏最多两行、每行最多 22 个字符
 - 最终文件：`output/final.mp4`
 - 中间文件：全部保留在 `output/`
 
@@ -19,7 +19,7 @@
 - npm
 - FFmpeg 与 ffprobe
 - FFmpeg 必须包含 `libass`，用于 `subtitles` 滤镜
-- macOS `say` 命令，用于当前免费中文 TTS 示例
+- 可访问 Microsoft Edge Read Aloud 服务的网络，用于默认免费中文 TTS
 
 检查字幕能力：
 
@@ -57,7 +57,7 @@ npx playwright install chromium
 | `site` | 网站地址、产品名称、宣传语、封面或 Logo、页面就绪定位器、Cookie 关闭选择器 |
 | `brand` | 品牌风格、颜色、字体 |
 | `intro` | 片头时长、标题、问题、音乐与输出路径 |
-| `narration` | 语言、免费本地 TTS 引擎、声线、语速、字幕行长 |
+| `narration` | 语言、免费 TTS 引擎、声线、语速、字幕行长 |
 | `auth` | 登录页与本地 storage state 路径 |
 | `privacy` | 敏感字段选择器、文本规则、遮挡颜色 |
 | `demo.steps` | 分镜、讲解、强调文字和真实页面操作 |
@@ -136,4 +136,4 @@ npm run report
 - Playwright 缺少浏览器：在本项目目录运行 `npx playwright install chromium`。
 - 登录失效：重新运行 `npm run auth:save`，不要提交生成的 storage state。
 - 页面定位器失效：根据失败截图更新 `demo/` 脚本，禁止跳过失败步骤生成误导视频。
-- TTS 失败：先确认 macOS 存在 `Tingting` 声线；其他系统需替换 `demo/macos-say-engine.mjs`，密钥仍只能从 `.env` 读取。
+- Edge TTS 失败：检查网络或代理后重试。它无需 Key，但在线服务可能限流或变更；离线时可把 `narration.engine` 改为 `macos-say`，并选择本机已有声线。
