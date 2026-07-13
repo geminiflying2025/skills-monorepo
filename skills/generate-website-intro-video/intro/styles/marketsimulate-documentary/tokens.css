@@ -1,0 +1,11 @@
+:root {
+  --color-bg: #edf0e8;
+  --color-surface: #fbfcf7;
+  --color-fg: #13242d;
+  --color-accent: #138f8a;
+  --color-progress: #9bc766;
+  --color-risk: #dc5b50;
+  --font-display: 'Avenir Next', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  --font-body: 'Avenir Next', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  --font-mono: 'SFMono-Regular', 'Menlo', monospace;
+}

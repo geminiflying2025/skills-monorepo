@@ -1,0 +1,4 @@
+interface:
+  display_name: "生成网站介绍视频"
+  short_description: "自动生成品牌片头、中文旁白网站演示和标准最终 MP4 文件"
+  default_prompt: "使用 $generate-website-intro-video 为目标网站生成品牌化中文介绍视频。"

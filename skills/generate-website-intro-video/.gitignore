@@ -1,0 +1,10 @@
+node_modules/
+.env
+.argo/
+test-results/
+playwright-report/
+demo/.auth/*.json
+intro/.videowright/
+output/*
+!output/.gitkeep
+assets/music/generated-placeholder.wav

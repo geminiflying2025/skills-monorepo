@@ -1,0 +1,33 @@
+{
+  "name": "generate-website-intro-video-skill",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "postinstall": "node scripts/patch-videowright.mjs",
+    "test": "TSX_DISABLE_CACHE=1 node --import tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "intro:dev": "cd intro && videowright dev videos/marketsimulate_intro/timeline.ts",
+    "intro:render": "TSX_DISABLE_CACHE=1 tsx scripts/render-intro.ts",
+    "demo:render": "TSX_DISABLE_CACHE=1 tsx scripts/render-demo.ts",
+    "auth:save": "TSX_DISABLE_CACHE=1 tsx demo/save-storage-state.ts",
+    "report": "TSX_DISABLE_CACHE=1 tsx scripts/report-media.ts",
+    "media:validate": "TSX_DISABLE_CACHE=1 tsx scripts/validate-media.ts",
+    "video": "TSX_DISABLE_CACHE=1 tsx scripts/video.ts"
+  },
+  "dependencies": {
+    "@argo-video/cli": "0.38.0",
+    "@playwright/test": "1.61.1",
+    "dotenv": "17.4.2",
+    "playwright": "1.61.1",
+    "videowright": "0.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.1",
+    "tsx": "4.23.1",
+    "typescript": "5.9.3"
+  }
+}

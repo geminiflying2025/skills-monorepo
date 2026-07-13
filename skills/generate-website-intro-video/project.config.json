@@ -1,0 +1,171 @@
+{
+  "site": {
+    "url": "https://marketsimulate-ecosystem.chenchen-ai.chatgpt.site/",
+    "productName": "MarketSimulate",
+    "tagline": "看见结果形成的路径",
+    "coverImage": "assets/og.png",
+    "readyLocator": {
+      "role": "heading",
+      "name": "市场生态演进剧场"
+    },
+    "cookieDismissSelectors": []
+  },
+  "brand": {
+    "style": "克制的科技纪录片，米白纸张质感，深青市场图表，青绿和风险红作为强调色",
+    "colors": {
+      "background": "#edf0e8",
+      "surface": "#fbfcf7",
+      "ink": "#13242d",
+      "teal": "#138f8a",
+      "lime": "#9bc766",
+      "risk": "#dc5b50"
+    },
+    "fontFamily": "Avenir Next, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif"
+  },
+  "intro": {
+    "durationSeconds": 6,
+    "voiceover": false,
+    "title": "MarketSimulate",
+    "question": "市场危机是怎样一步步形成的？",
+    "musicPath": "output/intro-music.wav",
+    "outputPath": "output/intro.raw.mp4"
+  },
+  "narration": {
+    "language": "zh-CN",
+    "engine": "macos-say",
+    "modelId": "macOS system speech synthesis",
+    "dtype": "system",
+    "voice": "Tingting",
+    "speed": 1,
+    "tone": "成年中文中性声线，理性、克制、略带科技纪录片质感",
+    "targetCharactersPerMinute": 275,
+    "subtitleMaxCharactersPerLine": 18
+  },
+  "auth": {
+    "storageStatePath": "demo/.auth/storage-state.json",
+    "loginUrl": null
+  },
+  "privacy": {
+    "selectors": [
+      "[data-private]",
+      "[data-sensitive]",
+      "input[type='password']",
+      "input[type='email']",
+      "input[type='tel']",
+      "input[autocomplete*='cc-']",
+      "input[autocomplete='email']",
+      "input[autocomplete*='password']"
+    ],
+    "textPatterns": ["email", "phone", "credit-card", "api-key", "token"],
+    "maskColor": "#13242d"
+  },
+  "demo": {
+    "name": "marketsimulate",
+    "scenario": "流动性崩塌",
+    "outputPath": "output/demo.raw.mp4",
+    "expectedDurationSeconds": 179,
+    "steps": [
+      {
+        "id": "opening-question",
+        "startSeconds": 0,
+        "endSeconds": 10,
+        "emphasis": "市场危机是怎样一步步形成的？",
+        "narration": "当市场开始下跌，我们通常只能看到结果。但价格为什么跌？是谁先改变了判断？恐惧又如何被交易和流动性一步步放大？",
+        "actions": [{"type": "overview"}]
+      },
+      {
+        "id": "product-overview",
+        "startSeconds": 10,
+        "endSeconds": 24,
+        "emphasis": "可解释的市场生态回放",
+        "narration": "MarketSimulate 是一个逐 Tick 回放市场生态的认知模拟剧场。它不提供投资建议，而是解释一个市场结果如何由参与者的判断与反馈共同形成。",
+        "actions": [{"type": "focus", "target": "topbar"}]
+      },
+      {
+        "id": "scenarios",
+        "startSeconds": 24,
+        "endSeconds": 38,
+        "emphasis": "本次演示：流动性崩塌",
+        "narration": "这里提供平稳市场、泡沫叙事、流动性崩塌、信念分裂和真实数据回放等场景。本次以流动性崩塌为例，观察负反馈如何建立。",
+        "actions": [{"type": "selectScenario", "value": "liquidity_crash"}, {"type": "openExperimentSettings"}]
+      },
+      {
+        "id": "tick-loop",
+        "startSeconds": 38,
+        "endSeconds": 57,
+        "emphasis": "每个 Tick = 一次完整闭环",
+        "narration": "每个 Tick 都不是一个孤立阶段，而是一次完整闭环：市场输入进入，Agent 更新认知并调整仓位，全部需求被聚合，随后形成价格、流动性和风险后果。上一 Tick 的后果，又会成为下一 Tick 的环境。",
+        "actions": [{"type": "setTick", "tick": 0}, {"type": "focus", "target": "tickStage"}]
+      },
+      {
+        "id": "participants",
+        "startSeconds": 57,
+        "endSeconds": 78,
+        "emphasis": "相同信号，不同判断",
+        "narration": "相同信号会被四类参与者以不同方式理解。机构重视风险预算，趋势交易者追踪动量，个人投资者对叙事和盈亏更敏感，流动性提供者则管理承接与报价风险。卡片显示本轮动作、需求贡献、仓位变化、影响力和情绪。",
+        "actions": [{"type": "focus", "target": "participantActions"}]
+      },
+      {
+        "id": "tick-sync",
+        "startSeconds": 78,
+        "endSeconds": 98,
+        "emphasis": "输入、行动、后果同步更新",
+        "narration": "点击前进一步，输入、参与者行动和本轮后果会同步更新。拖到 T 加零五三，可以看到四类群体都开始减仓，个人投资者转为紧张，其他群体出现犹豫。",
+        "actions": [{"type": "nextTick"}, {"type": "setTick", "tick": 53}]
+      },
+      {
+        "id": "emotion-strength",
+        "startSeconds": 98,
+        "endSeconds": 118,
+        "emphasis": "百分比 = 主导情绪强度",
+        "narration": "情绪表情同样由当前 Tick 驱动。表情后的百分比代表主导情绪强度，不是人数比例或概率。比如“犹豫百分之五十一”，表示最高情绪维度约为百分之五十一，但与第二项太接近。",
+        "actions": [{"type": "focus", "target": "retailEmotion"}]
+      },
+      {
+        "id": "agent-details",
+        "startSeconds": 118,
+        "endSeconds": 138,
+        "emphasis": "从群体追踪到个体",
+        "narration": "打开 Agent 明细，还能继续追踪到个体：谁买入、谁卖出，仓位如何变化，信念和情绪如何改变，以及每个 Agent 对本轮需求贡献了多少。",
+        "actions": [{"type": "openAgentDetails", "group": "个人投资者"}]
+      },
+      {
+        "id": "growing-charts",
+        "startSeconds": 138,
+        "endSeconds": 159,
+        "emphasis": "曲线只画到当前 Tick",
+        "narration": "现在以两倍速度继续播放。曲线并不是预先画好后移动游标，而是只展示截至当前 Tick 已经发生的路径。随着恐惧、减仓和流动性收缩相互放大，价格下行，风险上升，市场逐步进入危机状态。",
+        "actions": [{"type": "closeAgentDetails"}, {"type": "setSpeed", "value": 2}, {"type": "playUntilTick", "tick": 71}]
+      },
+      {
+        "id": "final-results",
+        "startSeconds": 159,
+        "endSeconds": 175,
+        "emphasis": "发生了什么？转折在哪里？为什么？",
+        "narration": "来到结果复盘，系统回答三个问题：最终发生了什么，转折点在哪里，主要驱动因素是什么。在这次默认演示中，市场最终下跌百分之三十一点一，流动性最低降至百分之二十三。",
+        "actions": [{"type": "setTick", "tick": 89}, {"type": "focus", "target": "results"}]
+      },
+      {
+        "id": "outro",
+        "startSeconds": 175,
+        "endSeconds": 185,
+        "emphasis": "MarketSimulate · 看见结果形成的路径",
+        "narration": "MarketSimulate 让抽象的市场反馈变成可回放、可追踪、可解释的演进过程。它展示的不只是结果，更是结果形成的路径。",
+        "actions": [{"type": "outro"}]
+      }
+    ]
+  },
+  "video": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "videoCodec": "h264",
+    "pixelFormat": "yuv420p",
+    "audioCodec": "aac",
+    "audioSampleRate": 48000,
+    "audioChannels": 2,
+    "finalOutputPath": "output/final.mp4",
+    "expectedFinalDurationSeconds": 185,
+    "durationToleranceSeconds": 15
+  }
+}
