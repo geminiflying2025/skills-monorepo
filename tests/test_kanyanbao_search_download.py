@@ -27,7 +27,7 @@ def load_module():
 
 
 class ResolveOutputDirTests(unittest.TestCase):
-    def test_default_output_dir_uses_local_output(self):
+    def test_default_output_dir_uses_external_local_output_root(self):
         mod = load_module()
         args = SimpleNamespace(output_dir="", keyword="")
 
@@ -35,7 +35,19 @@ class ResolveOutputDirTests(unittest.TestCase):
 
         self.assertEqual(
             output_dir,
-            Path("output/kanyanbao-2026-03-20_to_2026-03-26"),
+            Path("/Volumes/ORICO/KanyanbaoReports/kanyanbao-2026-03-20_to_2026-03-26"),
+        )
+
+    def test_default_output_dir_can_use_local_output_root_env(self):
+        mod = load_module()
+        args = SimpleNamespace(output_dir="", keyword="")
+
+        with mock.patch.dict(os.environ, {"KANYANBAO_LOCAL_OUTPUT_ROOT": "/tmp/kanyanbao-local"}, clear=False):
+            output_dir = mod.resolve_output_dir(args, "2026-03-20", "2026-03-26")
+
+        self.assertEqual(
+            output_dir,
+            Path("/tmp/kanyanbao-local/kanyanbao-2026-03-20_to_2026-03-26"),
         )
 
     def test_explicit_output_dir_overrides_default(self):

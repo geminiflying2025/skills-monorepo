@@ -34,7 +34,7 @@ DEFAULT_REFRESH_STATE_COMMAND = (
 DEFAULT_OUTPUT_ROOT = Path("/Volumes/资产-投资研究/研报下载")
 DEFAULT_SYNC_HOST = "10.168.20.10"
 DEFAULT_SYNC_ACCOUNT = "chenchen"
-LOCAL_OUTPUT_ROOT = Path("output")
+DEFAULT_LOCAL_OUTPUT_ROOT = Path("/Volumes/ORICO/KanyanbaoReports")
 DEFAULT_DOWNLOAD_CONNECT_TIMEOUT = 30.0
 DEFAULT_DOWNLOAD_READ_TIMEOUT = 120.0
 DEFAULT_DOWNLOAD_TOTAL_TIMEOUT = 90.0
@@ -239,7 +239,25 @@ def resolve_output_dir(args: argparse.Namespace, start: str, end: str) -> Path:
     if args.output_dir:
         return Path(args.output_dir)
 
-    return LOCAL_OUTPUT_ROOT / f"kanyanbao-{start}_to_{end}"
+    return get_local_output_root() / f"kanyanbao-{start}_to_{end}"
+
+
+def get_local_output_root() -> Path:
+    return Path(os.environ.get("KANYANBAO_LOCAL_OUTPUT_ROOT", str(DEFAULT_LOCAL_OUTPUT_ROOT))).expanduser()
+
+
+def volume_root_for(path: Path) -> Path | None:
+    parts = path.expanduser().parts
+    if len(parts) >= 3 and parts[0] == "/" and parts[1] == "Volumes":
+        return Path("/", "Volumes", parts[2])
+    return None
+
+
+def ensure_output_dir_available(output_dir: Path) -> None:
+    volume_root = volume_root_for(output_dir)
+    if volume_root is not None and not volume_root.is_dir():
+        raise RuntimeError(f"local output volume not mounted: {volume_root}")
+    output_dir.mkdir(parents=True, exist_ok=True)
 
 
 def resolve_sync_output_dir(output_dir: Path) -> Path:
@@ -929,7 +947,7 @@ def main() -> int:
     retry_manifest_path = Path(args.retry_failed_manifest) if args.retry_failed_manifest else None
     if retry_manifest_path is not None and not args.output_dir:
         output_dir = retry_manifest_path.parent
-    output_dir.mkdir(parents=True, exist_ok=True)
+    ensure_output_dir_available(output_dir)
 
     session = ensure_valid_state_session(state_file, args.refresh_state_command)
     if retry_manifest_path is not None:

@@ -13,6 +13,7 @@ MIN_PAGES="${KANYANBAO_MIN_PAGES:-5}"
 TOP_N="${KANYANBAO_TOP:-150}"
 ALLOW_INTERACTIVE_REFRESH="${KANYANBAO_ALLOW_INTERACTIVE_REFRESH:-1}"
 SKIP_SYNC="${KANYANBAO_SKIP_SYNC:-0}"
+LOCAL_OUTPUT_ROOT="${KANYANBAO_LOCAL_OUTPUT_ROOT:-/Volumes/ORICO/KanyanbaoReports}"
 
 if [[ -n "${KANYANBAO_YESTERDAY:-}" ]]; then
   YESTERDAY="${KANYANBAO_YESTERDAY}"
@@ -28,8 +29,24 @@ PY
   )"
 fi
 
-OUTPUT_DIR="${KANYANBAO_OUTPUT_DIR:-$ROOT_DIR/output/kanyanbao-${YESTERDAY}_to_${YESTERDAY}}"
+OUTPUT_DIR="${KANYANBAO_OUTPUT_DIR:-$LOCAL_OUTPUT_ROOT/kanyanbao-${YESTERDAY}_to_${YESTERDAY}}"
 MANIFEST_JSON="$OUTPUT_DIR/download_manifest.json"
+
+ensure_output_dir_available() {
+  local output_dir="$1"
+  if [[ "$output_dir" == /Volumes/* ]]; then
+    local volume_name="${output_dir#/Volumes/}"
+    volume_name="${volume_name%%/*}"
+    local volume_path="/Volumes/$volume_name"
+    if [[ ! -d "$volume_path" ]]; then
+      printf 'local output volume not mounted: %s\n' "$volume_path" >&2
+      exit 1
+    fi
+  fi
+  mkdir -p "$output_dir"
+}
+
+ensure_output_dir_available "$OUTPUT_DIR"
 
 REFRESH_COMMAND=""
 if [[ "$ALLOW_INTERACTIVE_REFRESH" != "0" ]]; then
