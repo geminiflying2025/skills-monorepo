@@ -62,6 +62,17 @@ def test_submission_success_when_redirect_target_reached() -> None:
     )
 
 
+def test_submission_requires_download_when_output_file_expected() -> None:
+    assert not _is_submission_success(
+        download_started=False,
+        target_reached=True,
+        explicit_error=False,
+        text_error=False,
+        still_on_challenge=True,
+        require_download=True,
+    )
+
+
 def test_extract_redirect_target_url_returns_absolute_url() -> None:
     url = (
         "https://www.kanyanbao.com/new/view/report/download_check.jsp"

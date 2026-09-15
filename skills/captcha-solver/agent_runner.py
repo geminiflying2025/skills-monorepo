@@ -129,7 +129,10 @@ def _is_submission_success(
     explicit_error: bool,
     text_error: bool,
     still_on_challenge: bool,
+    require_download: bool = False,
 ) -> bool:
+    if require_download:
+        return download_started
     if download_started or target_reached:
         return True
     return not explicit_error and not text_error and not still_on_challenge
@@ -357,6 +360,7 @@ def run_once(
                     explicit_error=explicit_error,
                     text_error=text_error,
                     still_on_challenge=still_on_challenge,
+                    require_download=download_output_path is not None,
                 ):
                     if save_storage_state_path:
                         context.storage_state(path=save_storage_state_path)

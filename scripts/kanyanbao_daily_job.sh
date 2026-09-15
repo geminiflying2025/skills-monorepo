@@ -141,6 +141,36 @@ print(json.dumps(summary, ensure_ascii=False))
 PY
 }
 
+sync_merged_manifest() {
+  local summary_json="$1"
+  local manifest_json="$2"
+  "$PYTHON_BIN" - "$summary_json" "$manifest_json" <<'PY'
+import json
+import shutil
+import sys
+from pathlib import Path
+
+summary = json.loads(sys.argv[1])
+manifest_json = Path(sys.argv[2])
+manifest_csv = manifest_json.with_suffix(".csv")
+
+if summary.get("sync_skipped") or summary.get("sync_ok") is False:
+    raise SystemExit
+
+sync_dir = summary.get("sync_dir")
+if not sync_dir:
+    raise SystemExit
+
+sync_path = Path(sync_dir)
+if not sync_path.is_dir():
+    raise SystemExit(f"sync directory not available for merged manifest: {sync_path}")
+
+shutil.copy2(manifest_json, sync_path / manifest_json.name)
+if manifest_csv.exists():
+    shutil.copy2(manifest_csv, sync_path / manifest_csv.name)
+PY
+}
+
 run_search() {
   local stdout_file="$1"
   shift
@@ -235,4 +265,5 @@ print(json.dumps(first, ensure_ascii=False))
 PY
 )"
 
+sync_merged_manifest "$final_summary_json" "$MANIFEST_JSON"
 printf '%s\n' "$final_summary_json"

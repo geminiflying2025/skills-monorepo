@@ -286,6 +286,7 @@ class KanyanbaoDailyJobTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp = Path(tmpdir)
             output_dir = tmp / "job-output"
+            sync_dir = tmp / "sync-output"
             invocations_path = tmp / "invocations.json"
             fake_search = tmp / "fake_search.py"
             fake_search.write_text(
@@ -294,12 +295,15 @@ class KanyanbaoDailyJobTests(unittest.TestCase):
                     #!/usr/bin/env python3
                     import csv
                     import json
+                    import shutil
                     import sys
                     from pathlib import Path
 
                     args = sys.argv[1:]
                     output_dir = Path(args[args.index('--output-dir') + 1])
+                    sync_dir = Path({str(sync_dir)!r})
                     output_dir.mkdir(parents=True, exist_ok=True)
+                    sync_dir.mkdir(parents=True, exist_ok=True)
                     invocations_path = Path({str(invocations_path)!r})
                     invocations = []
                     if invocations_path.exists():
@@ -312,7 +316,7 @@ class KanyanbaoDailyJobTests(unittest.TestCase):
 
                     if '--retry-failed-manifest' in args:
                         retry_path = Path(args[args.index('--retry-failed-manifest') + 1])
-                        rows = json.loads(retry_path.read_text(encoding='utf-8'))
+                        rows = [row for row in json.loads(retry_path.read_text(encoding='utf-8')) if not row.get('ok')]
                         if '--output-dir' not in args:
                             raise SystemExit('missing --output-dir in retry invocation')
                         retried = []
@@ -327,6 +331,8 @@ class KanyanbaoDailyJobTests(unittest.TestCase):
                             writer = csv.DictWriter(f, fieldnames=['index', 'report_id', 'objid', 'title', 'file', 'url', 'ok', 'status', 'error'])
                             writer.writeheader()
                             writer.writerows(retried)
+                        shutil.copy2(manifest_path, sync_dir / manifest_path.name)
+                        shutil.copy2(csv_path, sync_dir / csv_path.name)
                         print('retry logs before summary')
                         print(json.dumps({{
                             'matched': len(retried),
@@ -335,7 +341,7 @@ class KanyanbaoDailyJobTests(unittest.TestCase):
                             'output_dir': str(output_dir),
                             'manifest_json': str(manifest_path),
                             'manifest_csv': str(csv_path),
-                            'sync_dir': '/tmp/sync',
+                            'sync_dir': str(sync_dir),
                             'sync_ok': True,
                             'sync_error': ''
                         }}, ensure_ascii=False))
@@ -380,6 +386,8 @@ class KanyanbaoDailyJobTests(unittest.TestCase):
                             writer = csv.DictWriter(f, fieldnames=['index', 'report_id', 'objid', 'title', 'file', 'url', 'ok', 'status', 'error'])
                             writer.writeheader()
                             writer.writerows(rows)
+                        shutil.copy2(manifest_path, sync_dir / manifest_path.name)
+                        shutil.copy2(csv_path, sync_dir / csv_path.name)
                         print('first pass logs before summary')
                         print(json.dumps({{
                             'matched': len(rows),
@@ -388,7 +396,7 @@ class KanyanbaoDailyJobTests(unittest.TestCase):
                             'output_dir': str(output_dir),
                             'manifest_json': str(manifest_path),
                             'manifest_csv': str(csv_path),
-                            'sync_dir': '/tmp/sync',
+                            'sync_dir': str(sync_dir),
                             'sync_ok': True,
                             'sync_error': ''
                         }}, ensure_ascii=False))
@@ -421,6 +429,8 @@ class KanyanbaoDailyJobTests(unittest.TestCase):
             merged_manifest = json.loads((output_dir / "download_manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(len(merged_manifest), 3)
             self.assertTrue(all(row["ok"] for row in merged_manifest))
+            synced_manifest = json.loads((sync_dir / "download_manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(synced_manifest, merged_manifest)
 
 
 if __name__ == "__main__":
