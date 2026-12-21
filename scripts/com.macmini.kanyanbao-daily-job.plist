@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.macmini.kanyanbao-daily-job</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string><string>-lc</string>
+    <string>exec /Users/macmini/Projects/skills-monorepo/scripts/hibor_daily_job.sh</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/macmini/Projects/skills-monorepo</string>
+  <key>EnvironmentVariables</key><dict><key>TZ</key><string>Asia/Shanghai</string></dict>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>7</integer><key>Minute</key><integer>0</integer></dict>
+  <key>StandardOutPath</key><string>/Users/macmini/Library/Logs/Hibor/launchd.log</string>
+  <key>StandardErrorPath</key><string>/Users/macmini/Library/Logs/Hibor/launchd.err</string>
+  <key>RunAtLoad</key><false/>
+</dict>
+</plist>
