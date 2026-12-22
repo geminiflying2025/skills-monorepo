@@ -18,6 +18,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 CATEGORIES = ("宏观经济", "投资策略", "债券研究", "金融工程")
+BROKER_PRIORITY = ("浙商证券", "华泰证券", "招商证券", "天风证券", "申万宏源", "国泰海通证券",
+                   "国信证券", "东吴证券", "国盛证券", "中泰证券", "国联民生证券")
+DAILY_LIMIT = 50
 
 
 @dataclass
@@ -32,13 +35,23 @@ class Report:
     def shared_date(self):
         return datetime.strptime(self.shared_at, "%Y-%m-%d %H:%M:%S").date()
 
+    @property
+    def broker(self):
+        return self.title.split("-", 1)[0].strip()
+
+
+def report_priority(report):
+    rank = BROKER_PRIORITY.index(report.broker) if report.broker in BROKER_PRIORITY else len(BROKER_PRIORITY)
+    share_time = int(re.sub(r"\D", "", report.shared_at))
+    return rank, -report.pages if rank == len(BROKER_PRIORITY) else 0, -share_time, report.key
+
 
 def select_reports(rows, target: date, min_pages: int, cap: int):
     selected = {}
     for row in rows:
         if row.shared_date == target and row.pages >= min_pages:
             selected.setdefault(row.key, row)
-    return sorted(selected.values(), key=lambda r: (r.shared_at, r.key), reverse=True)[:cap]
+    return sorted(selected.values(), key=report_priority)[:cap]
 
 
 def collect_pages(pages, target: date):
@@ -96,17 +109,82 @@ def blocker_from_text(text):
     return ""
 
 
-def bounded_reports(discovered, saved, output, target, min_pages, cap):
-    completed = []
+def plan_downloads(discovered, saved, output, target, min_pages, cap):
+    selected = select_reports(discovered, target, min_pages, cap)
+    saved_by_key = {row["key"]: row for row in saved}
+    rows = []
+    for i, report in enumerate(selected, 1):
+        previous = saved_by_key.get(report.key, {})
+        filename = previous.get("file", filename_for(report))
+        ok = valid_pdf(output / filename)
+        rows.append({"index": i, **asdict(report), "broker": report.broker,
+                     "file": filename, "selected": True, "ok": ok,
+                     "downloaded_at": previous.get("downloaded_at", ""),
+                     "error": "" if ok else "pending"})
+    selected_keys = {r["key"] for r in rows}
+    # Retain successful files from the previous policy without taking selection slots.
     for row in saved:
-        if row.get("ok") and valid_pdf(output / row["file"]):
-            item = Report(**{field: row[field] for field in Report.__dataclass_fields__})
-            if item.shared_date == target and item.category in CATEGORIES and item.pages >= min_pages:
-                completed.append(item)
-    completed = select_reports(completed, target, min_pages, 150)
-    keys = {r.key for r in completed}
-    available = [r for r in select_reports(discovered, target, min_pages, 1000000) if r.key not in keys]
-    return sorted(completed + available[:max(0, cap - len(completed))], key=lambda r: (r.shared_at, r.key), reverse=True)
+        if row["key"] not in selected_keys and row.get("ok") and valid_pdf(output / row["file"]):
+            kept = dict(row)
+            kept.update(index=len(rows) + 1, selected=False, error="")
+            rows.append(kept)
+    return rows
+
+
+class DailyBudget:
+    def __init__(self, root, path, day, limit=DAILY_LIMIT):
+        self.path, self.day, self.limit = Path(path), day, limit
+        stored = json.loads(self.path.read_text()) if self.path.exists() else {}
+        current = stored if stored.get("date") == str(day) else {}
+        self.keys = set(current.get("downloaded_keys", []))
+        self.blocked = bool(current.get("platform_blocked", False))
+        zone = ZoneInfo("Asia/Shanghai")
+        # Recover usage from pre-ledger runs and from a crash after saving a PDF.
+        for directory in Path(root).glob("hibor-????-??-??_to_????-??-??"):
+            manifest = directory / "download_manifest.json"
+            if manifest.exists():
+                for row in json.loads(manifest.read_text(encoding="utf-8")):
+                    file = directory / row["file"]
+                    if row.get("ok") and valid_pdf(file):
+                        downloaded = row.get("downloaded_at")
+                        saved_day = (datetime.fromisoformat(downloaded).astimezone(zone).date()
+                                     if downloaded else datetime.fromtimestamp(file.stat().st_mtime, zone).date())
+                        if saved_day == day:
+                            self.keys.add(row["key"])
+            summary = directory / "job_summary.json"
+            if summary.exists():
+                data = json.loads(summary.read_text(encoding="utf-8"))
+                finished = data.get("finished_at")
+                finished_day = (datetime.fromisoformat(finished).astimezone(zone).date()
+                                if finished else datetime.fromtimestamp(summary.stat().st_mtime, zone).date())
+                if finished_day == day and data.get("stop_reason") == "download_quota_reached":
+                    self.blocked = True
+
+    @property
+    def remaining(self):
+        return 0 if self.blocked else max(0, self.limit - len(self.keys))
+
+    def save(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = self.path.with_suffix(".tmp")
+        temporary.write_text(json.dumps({"date": str(self.day), "limit": self.limit,
+                                        "downloaded_keys": sorted(self.keys),
+                                        "platform_blocked": self.blocked}, indent=2), encoding="utf-8")
+        temporary.replace(self.path)
+
+    def record_success(self, key):
+        if key not in self.keys and self.remaining <= 0:
+            raise RuntimeError("daily_budget_exhausted")
+        self.keys.add(key)
+        self.save()
+
+    def mark_blocked(self):
+        self.blocked = True
+        self.save()
+
+
+def execution_dates(target, pending, backfill):
+    return sorted(set([target, *pending]), reverse=True) if backfill else [target]
 
 
 def missing_dates(root, end, days):
@@ -191,6 +269,8 @@ class HiborClient:
         previous = tuple(r.key for r, _ in previous_rows)
         old_category = next((n.label for n in window.walk(prune=("AXTable",))
                              if n.role == "AXPopUpButton"), "")
+        old_page = next((str(n.get("AXValue")) for n in window.walk(prune=("AXTable",))
+                         if n.role == "AXTextField" and str(n.get("AXValue")).isdigit()), "1")
         link = window.find("AXLink", name)
         if link is None:
             tab = window.find("AXButton", "研报与资讯(研报分类信息)")
@@ -219,7 +299,7 @@ class HiborClient:
         link.press()
         self.current_category = name
         time.sleep(0.6)
-        self.wait_rows(previous=previous if not str(old_category).endswith(name) else None)
+        self.wait_rows(previous=previous if not str(old_category).endswith(name) or old_page != "1" else None)
 
     def next_page(self):
         before = tuple(r.key for r, _ in self.rows())
@@ -239,8 +319,8 @@ class HiborClient:
         raise RuntimeError("Exceeded pagination safety limit")
 
     def locate(self, report):
-        if self.current_category != report.category:
-            self.category(report.category)
+        # Broker/page ranking can return to an earlier list page for the next report.
+        self.category(report.category)
         for _ in range(1000):
             rows = self.rows()
             for candidate, button in rows:
@@ -297,13 +377,14 @@ def save_manifest(output, rows):
     tmp.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
     tmp.replace(output / "download_manifest.json")
     with (output / "download_manifest.csv").open("w", encoding="utf-8", newline="") as stream:
-        fields = ["index", "key", "title", "category", "shared_at", "pages", "file", "ok", "error"]
+        fields = ["index", "key", "title", "broker", "category", "shared_at", "pages", "file",
+                  "selected", "ok", "downloaded_at", "error"]
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
         writer.writerows({k: row.get(k, "") for k in fields} for row in rows)
 
 
-def run(args):
+def run(args, budget=None):
     target = date.fromisoformat(args.date)
     root = Path(args.output_root)
     if str(root).startswith("/Volumes/") and not Path("/Volumes", root.parts[2]).is_mount():
@@ -319,51 +400,63 @@ def run(args):
     eligible = select_reports(discovered, target, args.min_pages, 1000000)
     manifest = output / "download_manifest.json"
     saved = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else []
-    reports = bounded_reports(discovered, saved, output, target, args.min_pages, args.top)
+    rows = plan_downloads(discovered, saved, output, target, args.min_pages, args.top)
+    selected = [row for row in rows if row["selected"]]
+    selection = [{key: row[key] for key in ("key", "title", "broker", "category", "shared_at", "pages")}
+                 for row in selected]
+    (output / "selection.json").write_text(json.dumps(selection, ensure_ascii=False, indent=2), encoding="utf-8")
     if args.dry_run:
-        selection = [asdict(r) for r in reports]
-        (output / "selection.json").write_text(json.dumps(selection, ensure_ascii=False, indent=2), encoding="utf-8")
-        return {"date": str(target), "dry_run": True, "matched": len(reports),
+        return {"date": str(target), "dry_run": True, "matched": len(selected),
                 "eligible_before_cap": len(eligible), "output_dir": str(output)}
-    rows = [{"index": i, **asdict(report), "file": filename_for(report),
-             "ok": valid_pdf(output / filename_for(report)), "error": "pending"}
-            for i, report in enumerate(reports, 1)]
-    for row in rows:
-        if row["ok"]:
-            row["error"] = ""
+    if budget is None:
+        raise RuntimeError("A calendar-day download budget is required")
+    skipped_existing = sum(row["ok"] for row in selected)
+    downloaded_new = 0
     save_manifest(output, rows)
     stop_reason = ""
-    for attempt in range(2):
-        for category in CATEGORIES:
-            for report, row in zip(reports, rows):
-                if report.category != category or row["ok"]:
-                    continue
-                try:
-                    client.download(report, output / row["file"])
-                    row["ok"], row["error"] = True, ""
-                except Exception as exc:
-                    row["error"] = str(exc)
-                    if str(exc) in ("download_quota_reached", "captcha_requires_attention"):
-                        stop_reason = str(exc)
+    for row in selected:
+        if row["ok"]:
+            continue
+        report = Report(**{field: row[field] for field in Report.__dataclass_fields__})
+        for attempt in range(2):
+            if budget.remaining <= 0:
+                stop_reason = "download_quota_reached" if budget.blocked else "daily_budget_exhausted"
+                row["error"] = stop_reason
                 save_manifest(output, rows)
-                print(f"pass={attempt + 1} index={row['index']} ok={row['ok']} {report.title}", flush=True)
-                if stop_reason:
-                    break
-            if stop_reason:
+                break
+            try:
+                client.download(report, output / row["file"])
+                row["ok"], row["error"] = True, ""
+                row["downloaded_at"] = datetime.now(ZoneInfo("Asia/Shanghai")).isoformat()
+                budget.record_success(report.key)
+                downloaded_new += 1
+            except Exception as exc:
+                row["error"] = str(exc)
+                if str(exc) in ("download_quota_reached", "captcha_requires_attention", "daily_budget_exhausted"):
+                    stop_reason = str(exc)
+                if stop_reason == "download_quota_reached":
+                    budget.mark_blocked()
+            save_manifest(output, rows)
+            print(f"pass={attempt + 1} index={row['index']} ok={row['ok']} {report.title}", flush=True)
+            if row["ok"] or stop_reason:
                 break
         if stop_reason:
             break
-        # Retrying earlier rows starts again from the category's first page.
-        client.current_category = None
     sync_dir = Path("/Volumes/资产-投资研究/研报下载") / output.name
     sync_ok, sync_error = False, "skipped"
     if not args.skip_sync:
         from kanyanbao_search_download import sync_output_dir
         sync_ok, sync_error = sync_output_dir(output, sync_dir)
-    result = {"date": str(target), "matched": len(rows), "eligible_before_cap": len(eligible),
-              "downloaded_ok": sum(r["ok"] for r in rows),
-              "download_failed": sum(not r["ok"] for r in rows),
-              "pending_count": sum(r["error"] == "pending" for r in rows),
+    result = {"date": str(target), "matched": len(selected), "eligible_before_cap": len(eligible),
+              "downloaded_ok": sum(r["ok"] for r in selected),
+              "downloaded_total": sum(r["ok"] for r in rows),
+              "downloaded_new": downloaded_new, "skipped_existing": skipped_existing,
+              "download_failed": sum(not r["ok"] for r in selected),
+              "pending_count": sum(r["error"] == "pending" for r in selected),
+              "not_selected": len(eligible) - len(selected), "selection_policy": "broker_priority_then_pages",
+              "daily_limit": budget.limit, "daily_downloaded": len(budget.keys),
+              "daily_remaining": budget.remaining,
+              "finished_at": datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(),
               "output_dir": str(output), "sync_dir": str(sync_dir),
               "sync_ok": sync_ok, "sync_error": sync_error, "stop_reason": stop_reason}
     summary_file = output / "job_summary.json"
@@ -383,15 +476,14 @@ def main():
     parser.add_argument("--date")
     parser.add_argument("--output-root", default="/Volumes/ORICO/KanyanbaoReports")
     parser.add_argument("--min-pages", type=int, default=5)
-    parser.add_argument("--top", type=int, default=150)
+    parser.add_argument("--top", type=int, default=DAILY_LIMIT)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--skip-sync", action="store_true")
     parser.add_argument("--backfill-recent", type=int, default=0,
                         help="enqueue recent dates with no valid local PDFs, newest first")
     args = parser.parse_args()
-    if not 1 <= args.top <= 150 or args.min_pages < 1:
-        parser.error("--top must be between 1 and 150; --min-pages must be positive")
-    explicit_date = args.date is not None
+    if not 1 <= args.top <= DAILY_LIMIT or args.min_pages < 1:
+        parser.error("--top must be between 1 and 50; --min-pages must be positive")
     args.date = args.date or str(yesterday)
     pending_path = Path(args.output_root) / "hibor_pending_dates.json"
     logs = Path.home() / "Library/Logs/Hibor"
@@ -406,8 +498,8 @@ def main():
             date.fromisoformat(day)
         if args.backfill_recent:
             pending.extend(missing_dates(Path(args.output_root), date.fromisoformat(args.date), args.backfill_recent))
-        dates = ([args.date] if explicit_date or args.dry_run else
-                 sorted(set([args.date, *pending]), reverse=True))
+        dates = execution_dates(args.date, pending, bool(args.backfill_recent) and not args.dry_run)
+        budget = None
         if not args.dry_run:
             pending = sorted(set([*dates, *pending]), reverse=True)
             # Queue metadata must never create a shadow output tree for an absent disk.
@@ -415,11 +507,13 @@ def main():
             if str(root).startswith("/Volumes/") and not Path("/Volumes", root.parts[2]).is_mount():
                 raise SystemExit("Local report volume is not mounted")
             save_pending(pending_path, pending)
+            budget = DailyBudget(root, logs / "daily_budget.json", datetime.now(ZoneInfo("Asia/Shanghai")).date())
+            budget.save()
         failed = False
         try:
             for day in dates:
                 args.date = day
-                summary = run(args)
+                summary = run(args, budget)
                 print(json.dumps(summary, ensure_ascii=False), flush=True)
                 incomplete = bool(summary.get("download_failed") or
                                   (not args.skip_sync and summary.get("sync_ok") is False and not args.dry_run))

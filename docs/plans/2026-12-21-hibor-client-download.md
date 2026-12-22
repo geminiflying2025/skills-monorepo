@@ -40,4 +40,20 @@ Run unit tests, perform a real 2026-12-20 run, validate PDF signatures and local
 - Interactive client automation downloaded and synced 49 valid reports for 2026-12-20.
 - The client basic plan then displayed its 50 report reads/day limit (including the earlier one-report UI test). Remaining 2026-12-20 reports and older dates are queued.
 - A real launchd dry run failed with missing Accessibility permission for Python. The 07:00 configuration is installed, but unattended execution requires the user to grant that permission in macOS System Settings.
+- Resolved on 2026-12-22: the user authorized Python.app, and the LaunchAgent now starts that app's executable from the same default Python framework directly. The real launchd dry run exited 0 and selected 127 reports for 2026-12-21.
 - Pending dates: 2026-12-20, 2026-12-19, 2026-12-18. Eligible report counts: 139, 69, 76 respectively.
+
+## Updated User Rules, 2026-12-22
+
+The user paused historical backfill and changed the daily selection to 50
+reports. Prioritize the 11 brokers in the exact order recorded in
+`docs/hibor-client-download.md`; other brokers fill remaining slots by descending
+page count. Execute downloads in the same ranked order across categories.
+Persist a calendar-day budget so repeated runs and dates share the 50-download
+cap. Preserve existing files without displacing the new selected set.
+
+The requested acceptance run is 2026-12-21 only. It has 127 eligible reports:
+36 priority-broker reports and 14 longest other-broker reports are selected.
+18 selected files already exist; the other 32 cannot download while the
+provider's quota for 2026-12-22 remains exhausted. The previous 49 files for
+that report date are preserved in the manifest and on both disks.

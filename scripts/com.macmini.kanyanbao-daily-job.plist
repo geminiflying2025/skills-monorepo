@@ -5,8 +5,9 @@
   <key>Label</key><string>com.macmini.kanyanbao-daily-job</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/bin/zsh</string><string>-lc</string>
-    <string>exec /Users/macmini/Projects/skills-monorepo/scripts/hibor_daily_job.sh</string>
+    <string>/opt/homebrew/opt/python@3.14/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python</string>
+    <string>-u</string>
+    <string>/Users/macmini/Projects/skills-monorepo/scripts/hibor_daily_job.py</string>
   </array>
   <key>WorkingDirectory</key><string>/Users/macmini/Projects/skills-monorepo</string>
   <key>EnvironmentVariables</key><dict><key>TZ</key><string>Asia/Shanghai</string></dict>
