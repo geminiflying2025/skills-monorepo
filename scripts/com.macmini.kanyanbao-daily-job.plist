@@ -11,7 +11,13 @@
   </array>
   <key>WorkingDirectory</key><string>/Users/macmini/Projects/skills-monorepo</string>
   <key>EnvironmentVariables</key><dict><key>TZ</key><string>Asia/Shanghai</string></dict>
-  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>7</integer><key>Minute</key><integer>0</integer></dict>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Weekday</key><integer>6</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>0</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>0</integer></dict>
+  </array>
   <key>StandardOutPath</key><string>/Users/macmini/Library/Logs/Hibor/launchd.log</string>
   <key>StandardErrorPath</key><string>/Users/macmini/Library/Logs/Hibor/launchd.err</string>
   <key>RunAtLoad</key><false/>

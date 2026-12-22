@@ -1,7 +1,9 @@
 # Hibor Daily Reports
 
-One macOS LaunchAgent runs the installed Hibor client every day at 07:00
-Asia/Shanghai. The client must remain logged in. The script uses the default
+One macOS LaunchAgent runs the installed Hibor client on Saturday, Sunday,
+Monday and Tuesday at 07:00 Asia/Shanghai. Each run downloads the previous
+calendar day's reports, covering Friday through Monday only. The client must
+remain logged in. The script uses the default
 `python3` and macOS Accessibility, with no AI calls or extra Python packages.
 The LaunchAgent starts `Python.app/Contents/MacOS/Python` from that same
 default Python framework directly. The manual wrapper resolves this entry
